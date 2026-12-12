@@ -5,6 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Voir les fichiers du repository
+        run: |
+          echo "=== Fichiers ==="
+          find . -not -path './.git/*' -type f | head -50
+          for z in $(find . -name "*.zip" -not -path './.git/*'); do echo "ZIP trouvé: $z"; unzip -qo "$z" -d "$(dirname "$z")"; done
+          echo "=== Après unzip ==="
+          find . -name "settings.gradle*" -not -path './.git/*'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -15,10 +22,9 @@ jobs:
           gradle-version: 8.7
       - name: Build
         run: |
-          if [ -f ToxBOT.zip ]; then unzip -qo ToxBOT.zip; fi
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)")
-          echo "Projet trouvé dans : $DIR"
-          cd "$DIR"
+          S=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          if [ -z "$S" ]; then echo "ERREUR: projet Gradle introuvable dans le repository"; exit 1; fi
+          cd "$(dirname "$S")"
           gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
